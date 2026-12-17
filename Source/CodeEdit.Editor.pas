@@ -5981,6 +5981,7 @@ END;
 PROCEDURE TCodeEditor.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 VAR
   Thumb             : TRect;
+  Clicked           : TCodePosition;
   NewPos            : Integer;
   OldTop            : Integer;
 BEGIN
@@ -6051,6 +6052,21 @@ BEGIN
     MoveCaret(PointToCaret(Point(X, Y)), Shift);
     IF ssDouble IN Shift THEN
       SelectWordAtCaret;
+  END ELSE IF Button = mbRight THEN BEGIN
+    // The context menu acts on what was clicked: the caret goes there, unless the
+    // click is inside the selection or on the minimap or a styled scroll bar.
+    SetFocus;
+    HideCompletion;
+    HideTemplates;
+    IF (MinimapVisible AND PtInRect(MinimapRect, Point(X, Y))) OR
+      (StyledVerticalVisible AND PtInRect(StyledVerticalScrollRect, Point(X, Y))) OR
+      (StyledHorizontalVisible AND PtInRect(StyledHorizontalScrollRect, Point(X, Y))) OR
+      HasMultipleSelections THEN
+      Exit;
+    Clicked := PointToCaret(Point(X, Y));
+    IF NOT HasSelection OR (ComparePositions(Clicked, SelectionStart) < 0) OR
+      (ComparePositions(Clicked, SelectionEnd) > 0) THEN
+      MoveCaret(Clicked, []);
   END;
 END;
 
